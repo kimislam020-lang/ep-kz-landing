@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import { CadIntro } from './components/CadIntro';
 import { ContactSection } from './components/ContactSection';
 import { DocumentsSection } from './components/DocumentsSection';
 import { Footer } from './components/Footer';
@@ -35,6 +36,9 @@ function readInitialLang(): SiteLang {
 
 export function App() {
   const { cms, setActiveHeroModelId, setHeroDisplayMode } = useSiteContent();
+  const [introActive, setIntroActive] = useState<boolean>(() =>
+    typeof window === 'undefined' ? false : window.location.hash !== '#admin',
+  );
   const [lang, setLang] = useState<SiteLang>(readInitialLang);
   const [sectionVeil, setSectionVeil] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -43,6 +47,7 @@ export function App() {
   useEffect(() => {
     const checkHash = () => {
       if (window.location.hash === '#admin') {
+        setIntroActive(false);
         setAdminOpen(true);
       }
     };
@@ -51,6 +56,7 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a' || e.key === 'Ф' || e.key === 'ф')) {
         e.preventDefault();
+        setIntroActive(false);
         setAdminOpen((prev) => !prev);
       }
     };
@@ -98,6 +104,11 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [cms.showProjectsCarousel]);
 
+  const handleIntroComplete = useCallback(() => {
+    setIntroActive(false);
+    window.setTimeout(() => ScrollTrigger.refresh(), 80);
+  }, []);
+
   // Mask-based smooth section transition (zero white flash, zero abrupt jump)
   const handleNavigateSection = useCallback((href: string) => {
     const target = document.querySelector(href);
@@ -144,7 +155,7 @@ export function App() {
       <SectionTransition active={sectionVeil} />
 
       <Header
-        logoDocked={true}
+        logoDocked={!introActive}
         lang={lang}
         onChangeLang={handleChangeLang}
         onNavigateSection={handleNavigateSection}
@@ -153,7 +164,7 @@ export function App() {
       <main id="main-content">
         <Hero
           lang={lang}
-          logoDocked={true}
+          logoDocked={!introActive}
           onSelectProject={handleSelectProject}
           onNavigateSection={handleNavigateSection}
         />
@@ -177,6 +188,15 @@ export function App() {
         lang={lang}
         onNavigateSection={handleNavigateSection}
       />
+
+      {introActive && (
+        <CadIntro
+          lang={lang}
+          active={introActive}
+          variant="cad"
+          onComplete={handleIntroComplete}
+        />
+      )}
 
       {selectedProject && (
         <Suspense fallback={null}>
